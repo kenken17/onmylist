@@ -1,6 +1,6 @@
 const express = require('express');
-const { Sequelize, DataTypes } = require('sequelize');
 const cors = require('cors');
+const { PrismaClient } = require('@prisma/client');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -9,30 +9,14 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
-// Database setup
-const sequelize = new Sequelize(':memory:', {
-  logging: false
-});
-
-// Import models
-const List = require('./models/List')(sequelize, DataTypes);
-const Item = require('./models/Item')(sequelize, DataTypes);
-const Template = require('./models/Template')(sequelize, DataTypes);
-
-// Model associations
-List.associate({ Item, Template });
-Item.associate({ List });
-Template.associate({ List });
-
-// Sync database
-sequelize.sync();
+// Database
+const prisma = new PrismaClient();
 
 // API Routes
 app.get('/api/lists', async (req, res) => {
   try {
-    const lists = await List.findAll({
-      include: [{ model: Item }],
-      order: [['id', 'ASC']]
+    const lists = await prisma.list.findMany({
+      include: { items: true }
     });
     res.json(lists);
   } catch (err) {
@@ -42,7 +26,7 @@ app.get('/api/lists', async (req, res) => {
 
 app.post('/api/lists', async (req, res) => {
   try {
-    const list = await List.create(req.body);
+    const list = await prisma.list.create({ data: req.body });
     res.status(201).json(list);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -51,8 +35,9 @@ app.post('/api/lists', async (req, res) => {
 
 app.get('/api/lists/:id', async (req, res) => {
   try {
-    const list = await List.findByPk(req.params.id, {
-      include: [{ model: Item }]
+    const list = await prisma.list.findUnique({
+      where: { id: parseInt(req.params.id) },
+      include: { items: true }
     });
     if (!list) {
       return res.status(404).json({ error: 'List not found' });
@@ -65,11 +50,10 @@ app.get('/api/lists/:id', async (req, res) => {
 
 app.put('/api/lists/:id', async (req, res) => {
   try {
-    const list = await List.findByPk(req.params.id);
-    if (!list) {
-      return res.status(404).json({ error: 'List not found' });
-    }
-    await list.update(req.body);
+    const list = await prisma.list.update({
+      where: { id: parseInt(req.params.id) },
+      data: req.body
+    });
     res.json(list);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -78,11 +62,9 @@ app.put('/api/lists/:id', async (req, res) => {
 
 app.delete('/api/lists/:id', async (req, res) => {
   try {
-    const list = await List.findByPk(req.params.id);
-    if (!list) {
-      return res.status(404).json({ error: 'List not found' });
-    }
-    await list.destroy();
+    await prisma.list.delete({
+      where: { id: parseInt(req.params.id) }
+    });
     res.status(204).send();
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -91,7 +73,7 @@ app.delete('/api/lists/:id', async (req, res) => {
 
 app.get('/api/items', async (req, res) => {
   try {
-    const items = await Item.findAll();
+    const items = await prisma.item.findMany();
     res.json(items);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -100,7 +82,7 @@ app.get('/api/items', async (req, res) => {
 
 app.post('/api/items', async (req, res) => {
   try {
-    const item = await Item.create(req.body);
+    const item = await prisma.item.create({ data: req.body });
     res.status(201).json(item);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -109,7 +91,7 @@ app.post('/api/items', async (req, res) => {
 
 app.get('/api/templates', async (req, res) => {
   try {
-    const templates = await Template.findAll();
+    const templates = await prisma.template.findMany();
     res.json(templates);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -118,7 +100,7 @@ app.get('/api/templates', async (req, res) => {
 
 app.post('/api/templates', async (req, res) => {
   try {
-    const template = await Template.create(req.body);
+    const template = await prisma.template.create({ data: req.body });
     res.status(201).json(template);
   } catch (err) {
     res.status(400).json({ error: err.message });
