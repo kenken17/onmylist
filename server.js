@@ -12,13 +12,36 @@ app.use(express.json());
 // Database
 const prisma = new PrismaClient();
 
+// Helper to parse JSON strings safely
+const parseJSON = (str, fallback = {}) => {
+  try {
+    return JSON.parse(str);
+  } catch {
+    return fallback;
+  }
+};
+
+const stringifyJSON = (obj) => {
+  return typeof obj === 'string' ? obj : JSON.stringify(obj);
+};
+
 // API Routes
 app.get('/api/lists', async (req, res) => {
   try {
     const lists = await prisma.list.findMany({
       include: { items: true }
     });
-    res.json(lists);
+    // Parse JSON fields
+    const parsed = lists.map(list => ({
+      ...list,
+      metadata: parseJSON(list.metadata),
+      items: list.items.map(item => ({
+        ...item,
+        value: parseJSON(item.value),
+        properties: parseJSON(item.properties)
+      }))
+    }));
+    res.json(parsed);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -26,7 +49,12 @@ app.get('/api/lists', async (req, res) => {
 
 app.post('/api/lists', async (req, res) => {
   try {
-    const list = await prisma.list.create({ data: req.body });
+    const list = await prisma.list.create({
+      data: {
+        ...req.body,
+        metadata: stringifyJSON(req.body.metadata || {})
+      }
+    });
     res.status(201).json(list);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -42,7 +70,17 @@ app.get('/api/lists/:id', async (req, res) => {
     if (!list) {
       return res.status(404).json({ error: 'List not found' });
     }
-    res.json(list);
+    // Parse JSON fields
+    const parsed = {
+      ...list,
+      metadata: parseJSON(list.metadata),
+      items: list.items.map(item => ({
+        ...item,
+        value: parseJSON(item.value),
+        properties: parseJSON(item.properties)
+      }))
+    };
+    res.json(parsed);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -50,9 +88,15 @@ app.get('/api/lists/:id', async (req, res) => {
 
 app.put('/api/lists/:id', async (req, res) => {
   try {
+    const updateData = {
+      ...req.body
+    };
+    if (req.body.metadata !== undefined) {
+      updateData.metadata = stringifyJSON(req.body.metadata);
+    }
     const list = await prisma.list.update({
       where: { id: parseInt(req.params.id) },
-      data: req.body
+      data: updateData
     });
     res.json(list);
   } catch (err) {
@@ -74,7 +118,12 @@ app.delete('/api/lists/:id', async (req, res) => {
 app.get('/api/items', async (req, res) => {
   try {
     const items = await prisma.item.findMany();
-    res.json(items);
+    const parsed = items.map(item => ({
+      ...item,
+      value: parseJSON(item.value),
+      properties: parseJSON(item.properties)
+    }));
+    res.json(parsed);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -82,7 +131,13 @@ app.get('/api/items', async (req, res) => {
 
 app.post('/api/items', async (req, res) => {
   try {
-    const item = await prisma.item.create({ data: req.body });
+    const item = await prisma.item.create({
+      data: {
+        ...req.body,
+        value: stringifyJSON(req.body.value),
+        properties: stringifyJSON(req.body.properties || {})
+      }
+    });
     res.status(201).json(item);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -92,7 +147,11 @@ app.post('/api/items', async (req, res) => {
 app.get('/api/templates', async (req, res) => {
   try {
     const templates = await prisma.template.findMany();
-    res.json(templates);
+    const parsed = templates.map(t => ({
+      ...t,
+      schema: parseJSON(t.schema)
+    }));
+    res.json(parsed);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -100,7 +159,12 @@ app.get('/api/templates', async (req, res) => {
 
 app.post('/api/templates', async (req, res) => {
   try {
-    const template = await prisma.template.create({ data: req.body });
+    const template = await prisma.template.create({
+      data: {
+        ...req.body,
+        schema: stringifyJSON(req.body.schema)
+      }
+    });
     res.status(201).json(template);
   } catch (err) {
     res.status(400).json({ error: err.message });

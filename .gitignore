@@ -12,3 +12,4 @@ build/
 coverage/
 
 /generated/prisma
+*.db
