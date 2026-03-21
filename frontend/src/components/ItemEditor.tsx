@@ -29,6 +29,7 @@ export const ItemEditor: React.FC<ItemEditorProps> = ({ item, onSave, onCancel }
       try {
         parsedValue = JSON.parse(value);
       } catch {
+        // If not JSON, keep as raw string
         parsedValue = value;
       }
 
@@ -39,13 +40,16 @@ export const ItemEditor: React.FC<ItemEditorProps> = ({ item, onSave, onCancel }
         return;
       }
 
+      console.log('Updating item with:', { value: parsedValue, properties: parsedProperties });
       const updatedItem = await api.updateItem(item.id, {
         value: parsedValue,
         properties: parsedProperties
       });
       onSave(updatedItem);
     } catch (err) {
-      setError('Failed to save item: ' + (err as Error).message);
+      const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      setError('Failed to save item: ' + errorMessage);
+      console.error('Save error:', err);
     }
   };
 
