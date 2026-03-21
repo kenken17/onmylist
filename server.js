@@ -9,6 +9,12 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
+// Request logging
+app.use((req, res, next) => {
+  console.log(`${req.method} ${req.path}`);
+  next();
+});
+
 // Database
 const prisma = new PrismaClient();
 
@@ -141,6 +147,20 @@ app.post('/api/items', async (req, res) => {
     res.status(201).json(item);
   } catch (err) {
     res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/items/:id', async (req, res) => {
+  try {
+    const item = await prisma.item.findUnique({
+      where: { id: parseInt(req.params.id) }
+    });
+    if (!item) {
+      return res.status(404).json({ error: 'Item not found' });
+    }
+    res.json(item);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 
