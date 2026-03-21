@@ -7,8 +7,19 @@ interface ListEditorProps {
   onCancel: () => void;
 }
 
+interface FormData {
+  id: number;
+  title: string;
+  description: string;
+  metadata: Record<string, any>;
+  templateId: number | null;
+  items: any[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const ListEditor: React.FC<ListEditorProps> = ({ list, onSubmit, onCancel }) => {
-  const [formData, setFormData] = useState<List>({
+  const [formData, setFormData] = useState<FormData>({
     id: list?.id || 0,
     title: list?.title || '',
     description: list?.description || '',
@@ -60,7 +71,7 @@ export const ListEditor: React.FC<ListEditorProps> = ({ list, onSubmit, onCancel
           <label>Description:</label>
           <textarea
             name="description"
-            value={formData.description}
+            value={formData.description ?? ''}
             onChange={handleChange}
             rows={3}
           />

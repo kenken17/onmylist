@@ -11,6 +11,33 @@ const App: React.FC = () => {
   const [editingList, setEditingList] = useState<List | null>(null);
   const [creatingList, setCreatingList] = useState(false);
 
+  // Helper to update a list's items
+  const updateListItems = (listId: number, updatedItem: Item) => {
+    setLists(prev => prev.map(list => {
+      if (list.id === listId) {
+        return {
+          ...list,
+          items: list.items.map(item =>
+            item.id === updatedItem.id ? updatedItem : item
+          )
+        };
+      }
+      return list;
+    }));
+  };
+
+  const removeItemFromList = (listId: number, itemId: number) => {
+    setLists(prev => prev.map(list => {
+      if (list.id === listId) {
+        return {
+          ...list,
+          items: list.items.filter(item => item.id !== itemId)
+        };
+      }
+      return list;
+    }));
+  };
+
   useEffect(() => {
     fetchLists();
   }, []);
@@ -78,6 +105,28 @@ const App: React.FC = () => {
     }
   };
 
+  const handleUpdateItem = (updatedItem: Item) => {
+    // Find which list this item belongs to
+    const list = lists.find(l => l.items.some(i => i.id === updatedItem.id));
+    if (list) {
+      updateListItems(list.id, updatedItem);
+    }
+  };
+
+  const handleDeleteItem = async (itemId: number) => {
+    // Find which list this item belongs to
+    try {
+      await api.deleteItem(itemId);
+      const list = lists.find(l => l.items.some(i => i.id === itemId));
+      if (list) {
+        removeItemFromList(list.id, itemId);
+      }
+    } catch (error) {
+      console.error('Failed to delete item:', error);
+      alert('Failed to delete item');
+    }
+  };
+
   if (loading) {
     return <div className="loading">Loading...</div>;
   }
@@ -125,8 +174,10 @@ const App: React.FC = () => {
                 <div key={list.id} className="list-card">
                   <ListViewer
                     list={list}
-                    onEdit={setEditingList}
-                    onDelete={handleDeleteList}
+                    onEditList={() => setEditingList(list)}
+                    onDeleteList={handleDeleteList}
+                    onItemUpdated={handleUpdateItem}
+                    onItemDeleted={handleDeleteItem}
                   />
                   <div className="add-item-section">
                     <input

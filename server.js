@@ -144,6 +144,38 @@ app.post('/api/items', async (req, res) => {
   }
 });
 
+app.put('/api/items/:id', async (req, res) => {
+  try {
+    const updateData = {
+      ...req.body
+    };
+    if (req.body.value !== undefined) {
+      updateData.value = stringifyJSON(req.body.value);
+    }
+    if (req.body.properties !== undefined) {
+      updateData.properties = stringifyJSON(req.body.properties);
+    }
+    const item = await prisma.item.update({
+      where: { id: parseInt(req.params.id) },
+      data: updateData
+    });
+    res.json(item);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/items/:id', async (req, res) => {
+  try {
+    await prisma.item.delete({
+      where: { id: parseInt(req.params.id) }
+    });
+    res.status(204).send();
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/templates', async (req, res) => {
   try {
     const templates = await prisma.template.findMany();

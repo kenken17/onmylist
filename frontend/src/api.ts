@@ -1,3 +1,5 @@
+import type { List, Item, Template } from './types';
+
 const API_BASE = '/api';
 
 export const api = {
@@ -10,7 +12,7 @@ export const api = {
     const response = await fetch(`${API_BASE}/lists`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      data: JSON.stringify(data)
+      body: JSON.stringify(data)
     });
     return response.json();
   },
@@ -24,7 +26,7 @@ export const api = {
     const response = await fetch(`${API_BASE}/lists/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      data: JSON.stringify(data)
+      body: JSON.stringify(data)
     });
     return response.json();
   },
@@ -42,9 +44,22 @@ export const api = {
     const response = await fetch(`${API_BASE}/items`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      data: JSON.stringify(data)
+      body: JSON.stringify(data)
     });
     return response.json();
+  },
+
+  async updateItem(id: number, data: Partial<Item>): Promise<Item> {
+    const response = await fetch(`${API_BASE}/items/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    return response.json();
+  },
+
+  async deleteItem(id: number): Promise<void> {
+    await fetch(`${API_BASE}/items/${id}`, { method: 'DELETE' });
   },
 
   async getTemplates(): Promise<Template[]> {
@@ -56,7 +71,7 @@ export const api = {
     const response = await fetch(`${API_BASE}/templates`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      data: JSON.stringify(data)
+      body: JSON.stringify(data)
     });
     return response.json();
   }
